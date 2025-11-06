@@ -1,2 +1,4 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+*.md text eol=lf
+.gitattributes text eol=lf

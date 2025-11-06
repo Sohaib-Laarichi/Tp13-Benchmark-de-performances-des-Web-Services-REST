@@ -2,257 +2,230 @@
 
 A comprehensive Spring Boot project that demonstrates and benchmarks three different approaches to building REST web services:
 
-1. **JAX-RS (Jersey)** - Standard Jakarta EE REST API implementation
-2. **Spring @RestController** - Native Spring MVC REST controllers
-3. **Spring Data REST** - Automatic REST API generation from repositories
+1. **JAX-RS (Jersey)** - Standard Jakarta EE REST API implementation.
+2. **Spring @RestController** - Native Spring MVC REST controllers.
+3. **Spring Data REST** - Automatic REST API generation from repositories.
 
-## 📋 Table of Contents
-
+## Table of Contents
+- [Overview](#overview)
 - [Features](#features)
-- [Architecture](#architecture)
-- [Prerequisites](#prerequisites)
-- [Installation](#installation)
-- [Configuration](#configuration)
+- [Architecture Overview](#architecture-overview)
+- [Quick Start](#quick-start)
+  - [Prerequisites](#prerequisites)
+  - [Get the Source](#get-the-source)
+  - [Database Setup](#database-setup)
+  - [Generate Test Data](#generate-test-data)
+  - [Build the Project](#build-the-project)
+  - [Run the Application](#run-the-application)
+  - [Monitoring Stack](#monitoring-stack)
 - [API Endpoints](#api-endpoints)
-- [Running the Application](#running-the-application)
-- [Monitoring Setup](#monitoring-setup)
+  - [JAX-RS (Jersey)](#jax-rs-jersey)
+  - [Spring @RestController](#spring-restcontroller)
+  - [Spring Data REST](#spring-data-rest)
+  - [Example Requests](#example-requests)
+- [Configuration](#configuration)
 - [Performance Benchmarks](#performance-benchmarks)
 - [Project Structure](#project-structure)
-- [Technologies Used](#technologies-used)
+- [Technology Stack](#technology-stack)
 - [Recommendations](#recommendations)
-- [Documentation](#documentation)
+- [Documentation & Resources](#documentation--resources)
+- [Contributing](#contributing)
+- [License](#license)
+- [Author](#author)
 
-## ✨ Features
+## Overview
 
-- **Three REST API Implementations** running simultaneously
-- **CRUD Operations** for Items and Categories
-- **Performance Benchmarks** with detailed metrics
-- **Monitoring Stack** (Prometheus + Grafana)
-- **Test Data Generation** (2,000 categories, 100,000 items)
-- **JMeter Test Plans** for load testing
-- **Comprehensive Comparison Report** with recommendations
+The project runs three API implementations side by side against the same PostgreSQL database and provides tooling (load tests, monitoring dashboards, extensive reports) to compare their behaviour. It targets teams that want to evaluate the costs and benefits of each approach before committing to an implementation strategy.
 
-## 🏗️ Architecture
+## Features
 
-### Three API Implementations
+- Three REST API stacks exposed simultaneously (`/api`, `/api-rest`, `/api-data-rest`).
+- Full CRUD for `Item` and `Category` entities with relationships.
+- SQL script to generate realistic datasets (2,000 categories and 100,000 items).
+- JMeter scenarios for read-heavy, write-heavy, mixed, and large payload workloads.
+- Monitoring stack based on Prometheus and Grafana with a prebuilt dashboard.
+- 2,000+ line comparison report with architecture notes, benchmarks, and recommendations.
 
-| Approach | Base Path | Configuration | Lines of Code |
+## Architecture Overview
+
+### API Implementations
+
+| Approach | Base Path | Configuration | Approx. Lines |
 |----------|-----------|---------------|---------------|
-| **JAX-RS (Jersey)** | `/api/*` | `spring.jersey.application-path=/api` | ~83 lines |
-| **Spring @RestController** | `/api-rest/*` | Auto-discovered | ~55 lines |
-| **Spring Data REST** | `/api-data-rest/*` | `spring.data.rest.base-path=/api-data-rest` | ~6 lines |
+| **JAX-RS (Jersey)** | `/api/*` | `spring.jersey.application-path=/api` | ~83 |
+| **Spring @RestController** | `/api-rest/*` | Auto discovery | ~55 |
+| **Spring Data REST** | `/api-data-rest/*` | `spring.data.rest.base-path=/api-data-rest` | ~6 |
 
-### Technology Stack
+### Platform Components
 
-```
-┌─────────────────────────────────────┐
-│   Spring Boot Application (8087)    │
-│  ┌──────────┐ ┌──────────┐ ┌──────┐│
-│  │  JAX-RS  │ │  REST    │ │ Data ││
-│  │  Jersey  │ │Controller│ │ REST ││
-│  └────┬─────┘ └────┬─────┘ └──┬───┘│
-│       └────────────┼───────────┘    │
-│                    │                │
-│         ┌──────────▼──────────┐     │
-│         │  Spring Data JPA    │     │
-│         └──────────┬──────────┘     │
-└────────────────────┼─────────────────┘
-                     │
-          ┌──────────▼──────────┐
-          │   PostgreSQL (5454) │
-          └─────────────────────┘
+- Spring Boot application listening on port `8087`.
+- PostgreSQL database (default port `5454` locally or `5455` via Docker Compose).
+- Spring Data JPA and Hibernate for persistence.
+- Prometheus (9090) and Grafana (3000) for metrics visualisation.
 
-┌─────────────────────────────────────┐
-│      Monitoring Stack (Docker)      │
-│  ┌────────────┐  ┌──────────────┐  │
-│  │ Prometheus │  │   Grafana    │  │
-│  │  (9090)    │  │   (3000)     │  │
-│  └────────────┘  └──────────────┘  │
-└─────────────────────────────────────┘
-```
+## Quick Start
 
-## 📦 Prerequisites
+### Prerequisites
 
-- **Java 17+** (Project uses Java 17, but tested with JDK 21)
-- **Maven 3.6+**
-- **PostgreSQL 15+** (or Docker)
-- **Docker & Docker Compose** (for monitoring stack)
-- **Apache JMeter** (optional, for load testing)
+- Java 17 or newer (tested with JDK 21).
+- Maven 3.6 or newer.
+- PostgreSQL 15 (local installation or Docker).
+- Docker & Docker Compose (required for the monitoring stack).
+- Apache JMeter (optional, for running the provided load tests).
 
-## 🚀 Installation
+### Get the Source
 
-### 1. Clone the Repository
+Download the project archive (for example via "Download ZIP"), extract it, and open a terminal inside the `spring-webservices` directory.
 
-```bash
-git clone <repository-url>
-cd spring-webservices
-```
+### Database Setup
 
-### 2. Database Setup
+#### Option A - Local PostgreSQL
 
-#### Option A: Local PostgreSQL
+1. Install PostgreSQL 15+.
+2. Create the database and user:
+   ```sql
+   CREATE DATABASE jaxrs;
+   CREATE USER postgres WITH PASSWORD '0000';
+   GRANT ALL PRIVILEGES ON DATABASE jaxrs TO postgres;
+   ```
+3. Update `src/main/resources/application.properties`:
+   ```properties
+   spring.datasource.url=jdbc:postgresql://localhost:5454/jaxrs
+   ```
 
-1. Install PostgreSQL 15+
-2. Create database:
-```sql
-CREATE DATABASE jaxrs;
-CREATE USER postgres WITH PASSWORD '0000';
-GRANT ALL PRIVILEGES ON DATABASE jaxrs TO postgres;
-```
+#### Option B - Docker PostgreSQL
 
-3. Update `application.properties`:
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5454/jaxrs
-```
+1. Start the container:
+   ```bash
+   docker-compose up -d postgres
+   ```
+2. Update `src/main/resources/application.properties`:
+   ```properties
+   spring.datasource.url=jdbc:postgresql://localhost:5455/jaxrs
+   ```
 
-#### Option B: Docker PostgreSQL
+### Generate Test Data
 
-1. Start PostgreSQL container:
-```bash
-docker-compose up -d postgres
-```
-
-2. Update `application.properties`:
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5455/jaxrs
-```
-
-### 3. Generate Test Data
-
-Connect to PostgreSQL and run:
+Populate the database with the provided dataset:
 
 ```bash
 psql -h localhost -p 5454 -U postgres -d jaxrs -f data/generate-test-data.sql
 ```
 
-This will create:
-- **2,000 categories** (CAT-00001 to CAT-02000)
-- **100,000 items** (SKU-00000001 to SKU-00010000)
-- ~50 items per category
+Use port `5455` in the command if you rely on the Docker container.
 
-### 4. Build the Project
+This script creates 2,000 categories (CAT-00001 to CAT-02000) and 100,000 items (about 50 items per category).
+
+### Build the Project
 
 ```bash
 mvn clean install
 ```
 
-## ⚙️ Configuration
+### Run the Application
 
-### Application Properties
+Start directly from Maven:
 
-Edit `src/main/resources/application.properties`:
-
-```properties
-# Database Configuration
-spring.datasource.url=jdbc:postgresql://localhost:5454/jaxrs
-spring.datasource.username=postgres
-spring.datasource.password=0000
-
-# Server Port
-server.port=8087
-
-# JAX-RS Configuration
-spring.jersey.application-path=/api
-
-# Spring Data REST Configuration
-spring.data.rest.base-path=/api-data-rest
-spring.data.rest.default-page-size=20
-spring.data.rest.max-page-size=100
-
-# Actuator Configuration
-management.endpoints.web.exposure.include=health,info,metrics,prometheus
-management.endpoint.prometheus.enabled=true
+```bash
+mvn spring-boot:run
 ```
 
-### Enable/Disable API Implementations
+Or run the packaged JAR:
 
-**Disable JAX-RS:**
-```properties
-# Comment out or remove this line:
-# spring.jersey.application-path=/api
+```bash
+mvn clean package
+java -jar target/Jaxrs-0.0.1-SNAPSHOT.jar
 ```
 
-**Disable Spring Data REST:**
-```properties
-# Comment out these lines:
-# spring.data.rest.base-path=/api-data-rest
-# spring.data.rest.default-page-size=20
-# spring.data.rest.max-page-size=100
+Verify the application:
+
+- Health check: <http://localhost:8087/actuator/health>
+- Metrics: <http://localhost:8087/actuator/metrics>
+- Prometheus scrape: <http://localhost:8087/actuator/prometheus>
+
+Quick smoke tests:
+
+```bash
+curl http://localhost:8087/api/items?page=0&size=5
+curl http://localhost:8087/api-rest/items?page=0&size=5
+curl http://localhost:8087/api-data-rest/items?page=0&size=5
 ```
 
-**Disable REST Controllers:**
-- Remove or comment `@RestController` annotations in controller classes
+### Monitoring Stack
 
-## 📡 API Endpoints
+```bash
+docker-compose up -d
+```
 
-### JAX-RS (Jersey) - `/api/*`
+This brings up PostgreSQL (5455), Prometheus (9090), and Grafana (3000).
+
+- Prometheus: <http://localhost:9090>
+- Grafana: <http://localhost:3000> (credentials `admin` / `admin`)
+- Dashboard JSON: `data/grafana/dashboard/spring-boot-statistics.json`
+
+Import the dashboard in Grafana via **Dashboards -> Import** and select Prometheus as the data source.
+
+## API Endpoints
+
+### JAX-RS (Jersey)
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/items` | Get all items (paginated) |
-| GET | `/api/items?categoryId={id}` | Get items by category |
-| GET | `/api/items/{id}` | Get item by ID |
-| POST | `/api/items` | Create new item |
+| GET | `/api/items` | Paginated item list |
+| GET | `/api/items?categoryId={id}` | Items filtered by category |
+| GET | `/api/items/{id}` | Item by identifier |
+| POST | `/api/items` | Create item (JSON or XML) |
 | PUT | `/api/items/{id}` | Update item |
 | DELETE | `/api/items/{id}` | Delete item |
-| GET | `/api/categories` | Get all categories (paginated) |
-| GET | `/api/categories/{id}` | Get category by ID |
-| GET | `/api/categories/{id}/items` | Get items by category |
-| POST | `/api/categories` | Create new category |
+| GET | `/api/categories` | Paginated category list |
+| GET | `/api/categories/{id}` | Category by identifier |
+| GET | `/api/categories/{id}/items` | Items in a category |
+| POST | `/api/categories` | Create category |
 | PUT | `/api/categories/{id}` | Update category |
 | DELETE | `/api/categories/{id}` | Delete category |
 
-**Features:**
-- ✅ Support for JSON and XML (`Accept: application/xml`)
-- ✅ Standard JAX-RS annotations
+Highlights: dual JSON and XML support, standard JAX-RS annotations, integration with Jersey filters.
 
-### Spring @RestController - `/api-rest/*`
+### Spring @RestController
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api-rest/items` | Get all items (paginated) |
-| GET | `/api-rest/items?categoryId={id}` | Get items by category |
-| GET | `/api-rest/items/{id}` | Get item by ID |
-| POST | `/api-rest/items` | Create new item |
+| GET | `/api-rest/items` | Paginated item list |
+| GET | `/api-rest/items?categoryId={id}` | Items filtered by category |
+| GET | `/api-rest/items/{id}` | Item by identifier |
+| POST | `/api-rest/items` | Create item |
 | PUT | `/api-rest/items/{id}` | Update item |
 | DELETE | `/api-rest/items/{id}` | Delete item |
-| GET | `/api-rest/categories` | Get all categories (paginated) |
-| GET | `/api-rest/categories/{id}` | Get category by ID |
-| GET | `/api-rest/categories/{id}/items` | Get items by category |
-| POST | `/api-rest/categories` | Create new category |
+| GET | `/api-rest/categories` | Paginated category list |
+| GET | `/api-rest/categories/{id}` | Category by identifier |
+| GET | `/api-rest/categories/{id}/items` | Items in a category |
+| POST | `/api-rest/categories` | Create category |
 | PUT | `/api-rest/categories/{id}` | Update category |
 | DELETE | `/api-rest/categories/{id}` | Delete category |
 
-**Features:**
-- ✅ Native Spring integration
-- ✅ Easy validation with `@Valid`
-- ✅ Flexible error handling with `@ControllerAdvice`
+Highlights: native Spring MVC pipeline, validation with `@Valid`, flexible exception handling with `@ControllerAdvice`.
 
-### Spring Data REST - `/api-data-rest/*`
+### Spring Data REST
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api-data-rest/items` | Get all items (HAL format) |
-| GET | `/api-data-rest/items?page=0&size=10` | Pagination |
+| GET | `/api-data-rest/items` | Item collection (HAL) |
+| GET | `/api-data-rest/items?page=0&size=10` | Pagination support |
 | GET | `/api-data-rest/items?sort=price,asc` | Sorting |
-| GET | `/api-data-rest/items/search/byCategory?categoryId={id}` | Custom search |
-| GET | `/api-data-rest/items/{id}` | Get item by ID (HAL format) |
-| POST | `/api-data-rest/items` | Create new item |
-| PUT | `/api-data-rest/items/{id}` | Update item |
+| GET | `/api-data-rest/items/search/byCategory?categoryId={id}` | Derived finder |
+| GET | `/api-data-rest/items/{id}` | Item resource (HAL) |
+| POST | `/api-data-rest/items` | Create item |
+| PUT | `/api-data-rest/items/{id}` | Replace item |
 | PATCH | `/api-data-rest/items/{id}` | Partial update |
 | DELETE | `/api-data-rest/items/{id}` | Delete item |
-| GET | `/api-data-rest/categories` | Get all categories |
-| GET | `/api-data-rest/profile/items` | Get metadata |
+| GET | `/api-data-rest/categories` | Category collection |
+| GET | `/api-data-rest/profile/items` | Repository metadata |
 
-**Features:**
-- ✅ Automatic API generation
-- ✅ HAL JSON format (HATEOAS)
-- ✅ Built-in pagination, sorting, and search
-- ✅ Automatic projections
+Highlights: HAL and HATEOAS responses, automatic paging, sorting, search, and projections.
 
 ### Example Requests
 
-#### Create an Item (JAX-RS)
+Create an item via JAX-RS:
 
 ```bash
 curl -X POST http://localhost:8087/api/items \
@@ -267,288 +240,133 @@ curl -X POST http://localhost:8087/api/items \
   }'
 ```
 
-#### Get Items with Pagination (REST Controller)
+Fetch paginated results through the REST controller:
 
 ```bash
-curl "http://localhost:8087/api-rest/items?page=0&size=20&categoryId=1"
+curl http://localhost:8087/api-rest/items?page=0&size=20
 ```
 
-#### Get Items (Spring Data REST - HAL Format)
+Retrieve HAL output from Spring Data REST:
 
 ```bash
-curl "http://localhost:8087/api-data-rest/items?page=0&size=10"
-```
-
-## 🏃 Running the Application
-
-### Start the Application
-
-```bash
-mvn spring-boot:run
-```
-
-Or build and run the JAR:
-
-```bash
-mvn clean package
-java -jar target/Jaxrs-0.0.1-SNAPSHOT.jar
-```
-
-### Verify it's Running
-
-- **Health Check**: http://localhost:8087/actuator/health
-- **Metrics**: http://localhost:8087/actuator/metrics
-- **Prometheus**: http://localhost:8087/actuator/prometheus
-
-### Test Endpoints
-
-```bash
-# Test JAX-RS
-curl http://localhost:8087/api/items?page=0&size=5
-
-# Test REST Controller
-curl http://localhost:8087/api-rest/items?page=0&size=5
-
-# Test Spring Data REST
 curl http://localhost:8087/api-data-rest/items?page=0&size=5
 ```
 
-## 📊 Monitoring Setup
+## Configuration
 
-### Start Monitoring Stack
+Edit `src/main/resources/application.properties` to suit your environment:
 
-```bash
-docker-compose up -d
+```properties
+# Database configuration
+spring.datasource.url=jdbc:postgresql://localhost:5454/jaxrs
+spring.datasource.username=postgres
+spring.datasource.password=0000
+
+# Server
+server.port=8087
+
+# JAX-RS
+spring.jersey.application-path=/api
+
+# Spring Data REST
+spring.data.rest.base-path=/api-data-rest
+spring.data.rest.default-page-size=20
+spring.data.rest.max-page-size=100
+
+# Actuator / Prometheus
+management.endpoints.web.exposure.include=health,info,metrics,prometheus
+management.endpoint.prometheus.enabled=true
 ```
 
-This starts:
-- **PostgreSQL** (port 5455)
-- **Prometheus** (port 9090)
-- **Grafana** (port 3000)
+Toggle implementations by commenting out the relevant section:
 
-### Access Monitoring Tools
+- Disable JAX-RS: `spring.jersey.application-path=/api`
+- Disable Spring Data REST: `spring.data.rest.base-path=/api-data-rest` and related paging properties
 
-- **Prometheus**: http://localhost:9090
-- **Grafana**: http://localhost:3000
-  - Username: `admin`
-  - Password: `admin`
+## Performance Benchmarks
 
-### Grafana Dashboard
+The project ships with four JMeter scenarios: heavy payload (HEAVY-body), join-filter, mixed CRUD, and read-heavy workloads. Each scenario was executed against the three API styles with metrics captured by Prometheus and Grafana.
 
-The project includes a pre-configured Grafana dashboard:
-- **Location**: `data/grafana/dashboard/spring-boot-statistics.json`
-- **Metrics**: CPU, Memory, Threads, GC, RPS, Error Rate, etc.
+Key takeaways:
 
-### Import Dashboard
+- Spring @RestController offers the lowest latency and zero error rate in most scenarios.
+- JAX-RS (Jersey) achieves the best throughput on mixed workloads and supports XML out of the box.
+- Spring Data REST accelerates CRUD scaffolding but suffers under heavy relational operations.
 
-1. Open Grafana: http://localhost:3000
-2. Go to **Dashboards** → **Import**
-3. Upload `data/grafana/dashboard/spring-boot-statistics.json`
-4. Select Prometheus as data source
+For complete numbers, charts, and methodology see `RAPPORT_COMPARAISON_WEB_SERVICES.md` (performance tables have been moved there to keep this README concise).
 
-## 📈 Performance Benchmarks
+## Project Structure
 
-The project includes comprehensive performance benchmarks comparing all three implementations across four scenarios:
+- `src/main/java/com/example/jaxrs` - Application sources for JAX-RS, REST controllers, entities, and repositories.
+- `src/main/resources` - Configuration files including `application.properties`.
+- `data/` - SQL scripts and Grafana dashboards.
+- `jmeter/` - Load testing plans covering each scenario.
+- `docker-compose.yaml` - Services for PostgreSQL, Prometheus, and Grafana.
+- `DASHBOARD_NOTES.md` - Notes about Grafana panels and Prometheus queries.
+- `RAPPORT_COMPARAISON_WEB_SERVICES.md` - In-depth comparison report.
 
-### Test Scenarios
+## Technology Stack
 
-1. **HEAVY-body**: Large payloads (5 KB) for POST/PUT operations
-2. **JOIN-filter**: Complex JOIN queries with category filtering
-3. **MIXED**: Mix of CRUD operations (GET/POST/PUT/DELETE)
-4. **READ-heavy**: Read-only workload with high concurrency
+**Core Frameworks**
+- Spring Boot 3.5.7
+- Spring Data JPA
+- Spring MVC
+- Spring Data REST
 
-### Key Results Summary
+**REST and Serialization**
+- Jersey (JAX-RS 3.1.1)
+- Jakarta XML Binding (JAXB 4.0)
 
-| Scenario | Best RPS | Best Latency (p95) | Best Error Rate | Winner |
-|----------|----------|-------------------|-----------------|---------|
-| **HEAVY-body** | 296.7 (Data REST) | 264ms (REST Ctrl) | 0% (Data REST) | REST Controllers |
-| **JOIN-filter** | 149.5 (REST Ctrl) | 755ms (REST Ctrl) | 0% (All) | REST Controllers |
-| **MIXED** | 317.8 (JAX-RS) | 336ms (JAX-RS) | 0.09% (JAX-RS) | JAX-RS |
-| **READ-heavy** | 68.0 (JAX-RS) | 1,260ms (REST Ctrl) | 0% (REST Ctrl) | REST Controllers |
+**Database**
+- PostgreSQL 15
+- HikariCP connection pool
 
-### Detailed Metrics
+**Monitoring**
+- Spring Boot Actuator
+- Micrometer
+- Prometheus
+- Grafana
 
-See `RAPPORT_COMPARAISON_WEB_SERVICES.md` for complete benchmark results including:
-- Throughput (RPS)
-- Latency (p50, p95, p99)
-- Error rates
-- CPU and memory usage
-- GC pause times
-- Thread utilization
+**Testing and Tooling**
+- Apache JMeter
+- JUnit
+- Maven
+- Lombok
 
-### Running JMeter Tests
+## Recommendations
 
-JMeter test plans are located in `jmeter/` directory:
+### Spring @RestController - Best Overall Choice
 
-```bash
-# Example: Run HEAVY-body scenario for JAX-RS
-jmeter -n -t jmeter/jaxrs/heavy-body-scenario.jmx \
-  -l results.jtl \
-  -e -o report/
-```
+Use when you need full control over endpoints, native Spring integration, and consistent performance. Offers the lowest CPU usage (5-11%), best latency, and zero errors in the measured scenarios.
 
-**Test Plans Available:**
-- `jmeter/jaxrs/*.jmx` - JAX-RS tests
-- `jmeter/rest/*.jmx` - REST Controller tests
-- `jmeter/spring-data-rest/*.jmx` - Spring Data REST tests
+### JAX-RS (Jersey) - Excellent Alternative
 
-## 📁 Project Structure
+Choose when Jakarta EE compliance, native XML support, or deployment portability are priorities. Delivered the highest throughput in the mixed workload (317.8 RPS) and reliable PUT/DELETE semantics.
 
-```
-spring-webservices/
-├── src/
-│   ├── main/
-│   │   ├── java/com/example/Jaxrs/
-│   │   │   ├── config/
-│   │   │   │   └── MyConfig.java          # JAX-RS configuration
-│   │   │   ├── controller/
-│   │   │   │   ├── ItemJaxrsApi.java      # JAX-RS controller
-│   │   │   │   ├── ItemRestController.java # REST controller
-│   │   │   │   ├── CategoryJaxrsApi.java
-│   │   │   │   └── CategoryRestController.java
-│   │   │   ├── entity/
-│   │   │   │   ├── Item.java
-│   │   │   │   └── Category.java
-│   │   │   ├── repository/
-│   │   │   │   ├── ItemRepository.java    # Spring Data REST enabled
-│   │   │   │   └── CategoryRepository.java
-│   │   │   └── JaxrsApplication.java
-│   │   └── resources/
-│   │       └── application.properties
-│   └── test/
-├── data/
-│   ├── generate-test-data.sql             # Test data generation script
-│   ├── grafana/                           # Grafana dashboards and config
-│   ├── postgres/                          # PostgreSQL data directory
-│   └── prometheus/                        # Prometheus configuration
-├── jmeter/                                # JMeter test plans and results
-│   ├── jaxrs/
-│   ├── rest/
-│   └── spring-data-rest/
-├── docker-compose.yaml                    # Docker services configuration
-├── pom.xml                                # Maven dependencies
-├── RAPPORT_COMPARAISON_WEB_SERVICES.md    # Detailed comparison report
-├── DASHBOARD_NOTES.md                     # Grafana dashboard notes
-└── README.md                              # This file
-```
+### Spring Data REST - Purpose-Built
 
-## 🛠️ Technologies Used
+Ideal for rapid CRUD exposure, HAL/HATEOAS requirements, or administrative APIs. Expect higher latency and elevated error rates under complex relational workloads; consider disabling for high-performance use cases.
 
-### Core Framework
-- **Spring Boot 3.5.7**
-- **Spring Data JPA**
-- **Spring MVC**
-- **Spring Data REST**
+## Documentation & Resources
 
-### REST APIs
-- **Jersey (JAX-RS 3.1.1)**
-- **Jakarta XML Binding (JAXB 4.0)**
-
-### Database
-- **PostgreSQL 15**
-- **HikariCP** (connection pool)
-
-### Monitoring
-- **Spring Boot Actuator**
-- **Micrometer**
-- **Prometheus**
-- **Grafana**
-
-### Testing
-- **Apache JMeter**
-- **JUnit**
-
-### Build Tools
-- **Maven**
-- **Lombok**
-
-## 💡 Recommendations
-
-Based on the comprehensive benchmarks, here are the recommendations:
-
-### 🥇 **Spring @RestController** - Best Overall Choice
-
-**Use when:**
-- ✅ Developing Spring Boot applications
-- ✅ Need full control over endpoints
-- ✅ Require optimal performance and stability
-- ✅ Need easy integration with Spring Security, validation, etc.
-
-**Advantages:**
-- Lowest CPU usage (5-11%)
-- Lowest error rate (0% in most scenarios)
-- Best latency for most operations
-- Native Spring integration
-- Excellent for complex business logic
-
-### 🥈 **JAX-RS (Jersey)** - Excellent Alternative
-
-**Use when:**
-- ✅ Need native XML support
-- ✅ Working in multi-server environments
-- ✅ Require Jakarta EE standard compliance
-- ✅ Need portability across application servers
-
-**Advantages:**
-- Native XML support (no extra configuration)
-- Standard Jakarta EE
-- Best throughput for mixed workloads (317.8 RPS)
-- PUT/DELETE operations work correctly in all tests
-
-### 🥉 **Spring Data REST** - Specific Use Cases
-
-**Use when:**
-- ✅ Simple CRUD operations
-- ✅ Rapid API development
-- ✅ Need automatic pagination, sorting, search
-- ✅ HAL JSON format is acceptable
-
-**⚠️ Limitations:**
-- PUT/DELETE operations: 100% error rate in MIXED scenario
-- High latency with relations (6.9s for GET /categories/{id})
-- Requires special configuration for complex relations
-- Higher CPU usage (up to 79%)
-
-**Not recommended for:**
-- Complex business logic
-- High-performance requirements
-- APIs with complex relationships
-
-## 📚 Documentation
-
-### Detailed Reports
-
-- **[RAPPORT_COMPARAISON_WEB_SERVICES.md](RAPPORT_COMPARAISON_WEB_SERVICES.md)** - Complete comparison report (2095 lines)
-  - Architecture analysis
-  - Code examples
-  - Performance benchmarks
-  - Detailed metrics tables
-  - Migration guides
-  - Use case recommendations
-
-- **[DASHBOARD_NOTES.md](DASHBOARD_NOTES.md)** - Grafana dashboard configuration
-  - Prometheus query fixes
-  - Metric explanations
-  - Troubleshooting tips
-
-### Additional Resources
-
+- `RAPPORT_COMPARAISON_WEB_SERVICES.md` - Detailed architecture analysis, benchmark data, and migration guidance.
+- `DASHBOARD_NOTES.md` - Grafana configuration notes and Prometheus query tips.
 - [Spring Boot Documentation](https://spring.io/projects/spring-boot)
-- [Jersey User Guide](https://eclipse-ee4j.github.io/jersey/)
-- [Spring Data REST Documentation](https://docs.spring.io/spring-data/rest/docs/current/reference/html/)
-- [JAX-RS Specification](https://jakarta.ee/specifications/restful-ws/)
+- Jersey User Guide (available through the Eclipse EE4J documentation portal)
+- [Spring Data REST Reference](https://docs.spring.io/spring-data/rest/docs/current/reference/html/)
+- [Jakarta RESTful Web Services Specification](https://jakarta.ee/specifications/restful-ws/)
 
-## 🤝 Contributing
+## Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Contributions are welcome! Feel free to open an issue or submit a pull request.
 
-## 📝 License
+## License
 
-This project is for educational and comparison purposes.
+This project is provided for educational and comparison purposes.
 
-## 👤 Author
+## Author
 
-Spring Web Services Comparison Project
+Name : LAARICHI SOHAIB
 
 ---
 
@@ -556,4 +374,3 @@ Spring Web Services Comparison Project
 **Version**: 1.0  
 **Spring Boot Version**: 3.5.7  
 **Java Version**: 17+
-
