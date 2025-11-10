@@ -4,7 +4,7 @@ A comprehensive Spring Boot project that demonstrates and benchmarks three diffe
 
 1. **JAX-RS (Jersey)** - Standard Jakarta EE REST API implementation.
 2. **Spring @RestController** - Native Spring MVC REST controllers.
-3. **Spring Data REST** - Automatic REST API generation from repositories.
+3. **Spring Data REST** - Automatic REST API generation from repositories .
 
 ## Table of Contents
 - [Overview](#overview)
